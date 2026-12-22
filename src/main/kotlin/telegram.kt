@@ -16,12 +16,10 @@ fun main(args: Array<String>) {
     while (true) {
         Thread.sleep(2000)
         val updates = getUpdates(botToken, updateId)
-        while (true) {
-            val updateIdParsing = findGroup(updates, updateIdRegex)
-            if (updateIdParsing == null) break
-            updateId = updateIdParsing.toInt().plus(1)
-            println("updateIdParsing:  $updateIdParsing")
-        }
+        val updateIdParsing = findGroup(updates, updateIdRegex)
+        if (updateIdParsing == null) break
+        updateId = updateIdParsing.toInt().plus(1)
+        println("updateIdParsing:  $updateIdParsing")
         val textParsing = findGroup(updates, textRegex)
         if (textParsing == null) continue
         println("textParsing:  $textParsing")

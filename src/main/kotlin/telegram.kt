@@ -17,7 +17,7 @@ fun main(args: Array<String>) {
         Thread.sleep(2000)
         val updates = getUpdates(botToken, updateId)
         val updateIdParsing = findGroup(updates, updateIdRegex)
-        if (updateIdParsing == null) break
+        if (updateIdParsing == null) continue
         updateId = updateIdParsing.toInt().plus(1)
         println("updateIdParsing:  $updateIdParsing")
         val textParsing = findGroup(updates, textRegex)

@@ -1,21 +1,18 @@
 package org.example
 
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
-private const val BASE_URL = "https://api.telegram.org/bot"
 
 fun main(args: Array<String>) {
     val botToken = args[0]
     var updateId = 0
-    println(getMe(botToken))
-    val updateIdRegex = "\"update_id\":\\s*(\\d+)".toRegex()
-    val textRegex = """"text"\s*:\s*"((?:\\.|[^"\\])*)"""".toRegex()
+    val telegram = TelegramBotService(botToken)
+    println(telegram.getMe())
     while (true) {
         Thread.sleep(2000)
-        val updates = getUpdates(botToken, updateId)
+        val updates = telegram.getUpdates(updateId)
+        val chatId = findGroup(updates, chatIdRegex)
         val updateIdParsing = findGroup(updates, updateIdRegex)
         if (updateIdParsing == null) continue
         updateId = updateIdParsing.toInt().plus(1)
@@ -23,24 +20,39 @@ fun main(args: Array<String>) {
         val textParsing = findGroup(updates, textRegex)
         if (textParsing == null) continue
         println("textParsing:  $textParsing")
+        if (chatId == null) continue
+        println(telegram.sendMessage(textParsing, chatId.toLong()))
     }
 }
 
-fun findGroup(updates: String, regex: Regex): String? =
+private val updateIdRegex = "\"update_id\":\\s*(\\d+)".toRegex()
+private val textRegex = """"text"\s*:\s*"((?:\\.|[^"\\])*)"""".toRegex()
+private val chatIdRegex = """"chat"\s*:\s*\{[^}]*"id"\s*:\s*(-?\d+)""".toRegex()
+
+private fun findGroup(updates: String, regex: Regex): String? =
     regex.find(updates)?.groups[1]?.value
 
-fun getUpdates(botToken: String, updateId: Int): String {
-    val urlGetUpdates = "$BASE_URL$botToken/getUpdates?offset=$updateId"
-    val client: HttpClient = HttpClient.newBuilder().build()
-    val request: HttpRequest = HttpRequest.newBuilder().uri(URI.create(urlGetUpdates)).build()
-    val response: HttpResponse<String> = client.send(request, HttpResponse.BodyHandlers.ofString())
-    return response.body()
+class TelegramBotService(private val botToken: String) {
+    companion object {
+        private const val BASE_URL = "https://api.telegram.org/bot"
+    }
+
+    private val apiUrl = "$BASE_URL$botToken"
+
+    fun getUpdates(updateId: Int): String {
+        val urlGetUpdates = "$apiUrl/getUpdates?offset=$updateId"
+        return Client.getClient(urlGetUpdates)
+    }
+
+    fun getMe(): String {
+        val urlGetMe = "$apiUrl/getMe"
+        return Client.getClient(urlGetMe)
+    }
+
+    fun sendMessage(text: String, chatId: Long): String {
+        val currentText = URLEncoder.encode(text, StandardCharsets.UTF_8)
+        val urlGetMessage = "$apiUrl/sendMessage?chat_id=$chatId&text=$currentText"
+        return Client.getClient(urlGetMessage)
+    }
 }
 
-fun getMe(botToken: String): String {
-    val urlGetMe = "$BASE_URL$botToken/getMe"
-    val client: HttpClient = HttpClient.newBuilder().build()
-    val request: HttpRequest = HttpRequest.newBuilder().uri(URI.create(urlGetMe)).build()
-    val response: HttpResponse<String> = client.send(request, HttpResponse.BodyHandlers.ofString())
-    return response.body()
-}
